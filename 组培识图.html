@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>311专属组培识图系统-独家出版</title>
+  <style>
+    :root {
+      --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;
+      --accent:#58a6ff;--accent2:#3fb950;--danger:#f85149;--text:#e6edf3;--text2:#8b949e;
+      --radius:10px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;min-height:100vh}
+    header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}
+    .logo{font-size:1.1rem;font-weight:700;color:var(--accent);white-space:nowrap}
+    .logo span{color:var(--accent2)}
+    .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:600;background:rgba(88,166,255,.15);color:var(--accent);border:1px solid rgba(88,166,255,.3)}
+    .spacer{flex:1}
+    .header-hint{font-size:.78rem;color:var(--text2)}
+    .controls-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:9px 16px;display:none;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}
+    .controls-bar.visible{display:flex}
+    .btn{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.84rem;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+    .btn:hover{background:var(--surface2);border-color:var(--accent)}
+    .btn:active{transform:scale(.96)}
+    .btn.primary{background:var(--accent);border-color:var(--accent);color:#000;font-weight:600}
+    .btn.primary:hover{background:#79b8ff}
+    .btn.success{background:#238636;border-color:#2ea043;color:#fff}
+    .btn.danger{background:#b91c1c;border-color:var(--danger);color:#fff}
+    .btn[disabled]{opacity:.4;cursor:not-allowed;pointer-events:none}
+    .btn.icon-btn{padding:7px 10px;font-size:1rem}
+    label.ctrl-label{font-size:.82rem;color:var(--text2);display:flex;align-items:center;gap:6px}
+    input[type=number]{background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 8px;font-size:.84rem;width:64px}
+    input[type=range]{width:90px;cursor:pointer;accent-color:var(--accent)}
+    .sep{width:1px;height:26px;background:var(--border);flex-shrink:0}
+    main{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px 16px 24px;gap:14px;overflow:auto}
+    #upload-zone{width:100%;max-width:640px;border:2px dashed var(--border);border-radius:var(--radius);padding:48px 24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+    #upload-zone:hover,#upload-zone.drag-over{border-color:var(--accent);background:rgba(88,166,255,.05)}
+    #upload-zone .upload-icon{font-size:3rem;margin-bottom:12px}
+    #upload-zone p{color:var(--text2);font-size:.88rem;line-height:1.8}
+    #upload-zone strong{color:var(--text)}
+    #file-input{display:none}
+    #viewer{display:none;width:100%;max-width:1100px}
+    .viewer-layout{display:grid;grid-template-columns:1fr 270px;gap:14px}
+    @media(max-width:750px){.viewer-layout{grid-template-columns:1fr}}
+    .img-panel{background:#000;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;position:relative;min-height:380px;display:flex;align-items:center;justify-content:center}
+    #slide-img{max-width:100%;max-height:68vh;object-fit:contain;display:block;transition:opacity .25s ease;transform-origin:center center}
+    #slide-img.fade{opacity:0}
+    .timer-overlay{position:absolute;top:10px;right:10px}
+    .ring-svg{transform:rotate(-90deg)}
+    .ring-bg{stroke:rgba(255,255,255,.12);fill:none;stroke-width:4}
+    .ring-fg{fill:none;stroke-width:4;stroke-linecap:round;stroke:var(--accent)}
+    .zoom-bar{position:absolute;bottom:10px;right:10px;display:flex;gap:5px}
+    .zoom-bar .btn{padding:4px 9px;font-size:.78rem}
+    .fs-btn{position:absolute;top:10px;left:10px;background:rgba(0,0,.55);border:1px solid rgba(255,255,255,.15);color:var(--text);border-radius:6px;padding:5px 9px;font-size:.85rem;cursor:pointer;transition:background .15s;user-select:none}
+    .fs-btn:hover{background:rgba(88,166,255,.35)}
+    .side-panel{display:flex;flex-direction:column;gap:12px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px}
+    .card h4{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:10px}
+    .progress-info{display:flex;justify-content:space-between;font-size:.86rem;margin-bottom:7px}
+    .progress-bar-wrap{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+    .progress-bar-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+    #filename-box{font-size:.9rem;line-height:1.6;word-break:break-all;min-height:24px}
+    #filename-box.hidden-answer{filter:blur(7px);user-select:none;-webkit-user-select:none;cursor:pointer}
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .stat-item{background:var(--surface2);border-radius:6px;padding:9px 10px;text-align:center}
+    .stat-num{font-size:1.25rem;font-weight:700;color:var(--accent)}
+    .stat-lbl{font-size:.7rem;color:var(--text2);margin-top:2px}
+    .mode-row{display:flex;gap:7px}
+    .mode-btn{flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:.78rem;cursor:pointer;text-align:center;transition:all .15s;user-select:none}
+    .mode-btn.active{background:rgba(88,166,255,.2);border-color:var(--accent);color:var(--accent)}
+    .kbd-hint{font-size:.74rem;color:var(--text2);line-height:1.9}
+    kbd{display:inline-block;padding:1px 5px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-size:.7rem;font-family:inherit}
+    #fs-overlay{display:none;position:fixed;inset:0;z-index:9999;background:#000;flex-direction:column;align-items:center;justify-content:center}
+    #fs-overlay.active{display:flex}
+    #fs-img-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+    #fs-img{max-width:100%;max-height:100%;object-fit:contain;transition:opacity .25s ease;transform-origin:center center;user-select:none;-webkit-user-select:none}
+    #fs-img.fade{opacity:0}
+    #fs-answer-badge{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,.72);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:6px 20px;font-size:.95rem;color:#fff;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(6px);transition:opacity .3s;cursor:pointer}
+    #fs-answer-badge.blurred{filter:blur(8px)}
+    #fs-ring-wrap{position:absolute;top:16px;right:20px}
+    .fs-ring-svg{transform:rotate(-90deg)}
+    .fs-ring-bg{stroke:rgba(255,255,255,.15);fill:none;stroke-width:5}
+    .fs-ring-fg{fill:none;stroke-width:5;stroke-linecap:round;stroke:var(--accent)}
+    #fs-controls{width:100%;padding:10px 20px 14px;background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,transparent 100%);display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;position:absolute;bottom:0;left:0;opacity:1;transition:opacity .4s}
+    #fs-controls.hidden{opacity:0;pointer-events:none}
+    .fs-ctrl-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:8px 18px;font-size:.88rem;cursor:pointer;transition:background .15s,transform .1s;user-select:none;-webkit-user-select:none;touch-action:manipulation;white-space:nowrap}
+    .fs-ctrl-btn:hover{background:rgba(255,255,255,.22)}
+    .fs-ctrl-btn:active{transform:scale(.95)}
+    .fs-ctrl-btn.play-btn{background:rgba(88,166,255,.35);border-color:rgba(88,166,255,.6)}
+    .fs-ctrl-btn.play-btn:hover{background:rgba(88,166,255,.55)}
+    .fs-interval-label{font-size:.8rem;color:rgba(255,255,255,.55);display:flex;align-items:center;gap:6px}
+    .fs-interval-label input[type=number]{width:52px;padding:4px 6px;font-size:.82rem;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#fff}
+    #fs-progress-text{font-size:.82rem;color:rgba(255,255,255,.55);min-width:60px;text-align:center}
+    #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:rgba(31,111,235,.95);color:#fff;padding:8px 20px;border-radius:99px;font-size:.84rem;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:99999;backdrop-filter:blur(6px);white-space:nowrap}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    @media(max-width:540px){header{padding:10px 14px}.header-hint{display:none}.controls-bar{padding:8px 10px;gap:7px}.btn{padding:6px 10px;font-size:.8rem}main{padding:10px 10px 20px}}
+  </style>
+</head>
+<body>
+<noscript style="display:block;padding:40px 20px;background:#0d1117;color:#e6edf3;font-family:sans-serif;line-height:2">
+  <h2 style="color:#f85149">⚠️ 需要启用 JavaScript</h2>
+  <p>本训练器需要浏览器支持 JavaScript 才能运行。</p>
+  <p>请在浏览器设置中启用 JavaScript，然后刷新页面。</p>
+  <hr style="border-color:#30363d;margin:20px 0">
+  <p><b>如何打开本文件：</b></p>
+  <p>1. 用 <b>Chrome / Edge / Firefox</b> 浏览器打开此 HTML 文件</p>
+  <p>2. 若双击后打开的是记事本/Word，请右键文件 →「打开方式」→ 选择 Chrome 或 Edge</p>
+</noscript>
+<header>
+  <div class="logo">🔬 311<span>专属</span>组培识图系统 · 独家出版</div>
+  <span class="tag">v4</span>
+  <div class="spacer"></div>
+  <span class="header-hint"><kbd>Space</kbd>播放 | <kbd>F</kbd>全屏 | <kbd>?</kbd>帮助</span>
+</header>
+
+<div class="controls-bar" id="controls-bar">
+  <button class="btn primary" id="btn-play" disabled>▶ 播放</button>
+  <button class="btn" id="btn-pause" disabled>⏸ 暂停</button>
+  <div class="sep"></div>
+  <button class="btn" id="btn-prev" disabled>◀ 上一张</button>
+  <button class="btn" id="btn-next" disabled>▶ 下一张</button>
+  <div class="sep"></div>
+  <label class="ctrl-label">间隔 <input type="number" id="interval-input" value="5" min="1" max="120" step="1"> 秒</label>
+  <input type="range" id="interval-range" min="1" max="60" value="5">
+  <div class="sep"></div>
+  <label class="ctrl-label"><input type="checkbox" id="chk-shuffle" checked> 随机</label>
+  <label class="ctrl-label"><input type="checkbox" id="chk-answer"> 自动显示答案</label>
+  <div class="sep"></div>
+  <label class="ctrl-label">每轮抽取 <input type="number" id="sample-input" value="30" min="1" max="9999" step="1" style="width:58px"> 张</label>
+  <button class="btn" id="btn-resample" disabled title="重新抽取一组">🎲 重新抽取</button>
+  <div class="sep"></div>
+  <button class="btn success" id="btn-fullscreen" disabled>⛶ 全屏播放</button>
+  <button class="btn danger" id="btn-reload">⟳ 重载</button>
+</div>
+
+<main>
+  <div id="upload-zone">
+    <div class="upload-icon">🗂️</div>
+    <p><strong>点击此处 或 拖拽图片/文件夹</strong>到这里<br>
+      支持 <code>.jpg .png .gif .webp .bmp .tiff</code><br>
+      <span style="margin-top:6px;display:inline-block">文件名即为切片名称，可拖入整个文件夹</span>
+    </p>
+    <input type="file" id="file-input" multiple accept="image/*">
+  </div>
+  <div id="viewer">
+    <div class="viewer-layout">
+      <div class="img-panel" id="img-panel">
+        <img id="slide-img" src="" alt="切片图" draggable="false">
+        <button class="fs-btn" id="fs-entry-btn" title="全屏播放 (F)">⛶ 全屏</button>
+        <div class="timer-overlay">
+          <svg class="ring-svg" width="42" height="42" viewBox="0 0 42 42">
+            <circle class="ring-bg" cx="21" cy="21" r="17"></circle>
+            <circle class="ring-fg" id="ring-fg" cx="21" cy="21" r="17" stroke-dasharray="106.8" stroke-dashoffset="0"></circle>
+          </svg>
+        </div>
+        <div class="zoom-bar">
+          <button class="btn" id="btn-zoom-in" title="放大">＋</button>
+          <button class="btn" id="btn-zoom-out" title="缩小">－</button>
+          <button class="btn" id="btn-zoom-reset" title="复位">⟳</button>
+        </div>
+      </div>
+      <div class="side-panel">
+        <div class="card">
+          <h4>进度</h4>
+          <div class="progress-info"><span id="progress-text">0 / 0</span><span id="progress-pct" style="color:var(--accent)">0%</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <h4>答案 / 文件名</h4>
+          <div id="filename-box" class="hidden-answer" title="点击揭晓答案">（点击揭晓）</div>
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn" style="flex:1" id="btn-reveal">👁 显示</button>
+            <button class="btn" style="flex:1" id="btn-hide-ans">🙈 隐藏</button>
+          </div>
+        </div>
+        <div class="card">
+          <h4>本次统计</h4>
+          <div class="stat-grid">
+            <div class="stat-item"><div class="stat-num" id="stat-total">0</div><div class="stat-lbl">图库总数</div></div>
+            <div class="stat-item"><div class="stat-num" id="stat-sample">0</div><div class="stat-lbl">本轮抽取</div></div>
+            <div class="stat-item"><div class="stat-num" id="stat-seen">0</div><div class="stat-lbl">已浏览</div></div>
+            <div class="stat-item"><div class="stat-num" id="stat-rounds">0</div><div class="stat-lbl">轮次</div></div>
+            <div class="stat-item" style="grid-column:span 2"><div class="stat-num" id="stat-timer" style="font-size:.95rem">00:00</div><div class="stat-lbl">训练用时</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>播放模式</h4>
+          <div class="mode-row">
+            <div class="mode-btn active" data-mode="auto" id="mode-auto">🔄 自动</div>
+            <div class="mode-btn" data-mode="manual" id="mode-manual">👆 手动</div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>快捷键</h4>
+          <div class="kbd-hint">
+            <kbd>Space</kbd> 播放/暂停 &nbsp; <kbd>F</kbd> 全屏<br>
+            <kbd>→</kbd> 下一张 &nbsp; <kbd>←</kbd> 上一张<br>
+            <kbd>A</kbd> 显示/隐藏答案 &nbsp; <kbd>R</kbd> 重新抽取<br>
+            <kbd>Esc</kbd> 退出全屏 &nbsp; <kbd>+/-</kbd> 缩放<br>
+            📱 移动端：左右滑动切换图片
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="fs-overlay">
+  <div id="fs-img-wrap">
+    <img id="fs-img" src="" alt="切片图" draggable="false">
+    <div id="fs-answer-badge" class="blurred">（点击显示答案）</div>
+    <div id="fs-ring-wrap">
+      <svg class="fs-ring-svg" width="52" height="52" viewBox="0 0 52 52">
+        <circle class="fs-ring-bg" cx="26" cy="26" r="22"></circle>
+        <circle class="fs-ring-fg" id="fs-ring-fg" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"></circle>
+      </svg>
+    </div>
+  </div>
+  <div id="fs-controls">
+    <button class="fs-ctrl-btn" id="fs-btn-prev">◀ 上一张</button>
+    <button class="fs-ctrl-btn play-btn" id="fs-btn-play">▶ 播放</button>
+    <button class="fs-ctrl-btn" id="fs-btn-pause" style="display:none">⏸ 暂停</button>
+    <button class="fs-ctrl-btn" id="fs-btn-next">下一张 ▶</button>
+    <div class="sep" style="background:rgba(255,255,255,.2)"></div>
+    <div class="fs-interval-label">间隔 <input type="number" id="fs-interval" value="5" min="1" max="120"> 秒</div>
+    <div class="sep" style="background:rgba(255,255,255,.2)"></div>
+    <button class="fs-ctrl-btn" id="fs-btn-answer">👁 答案</button>
+    <button class="fs-ctrl-btn" id="fs-btn-shuffle">🔀 打乱</button>
+    <button class="fs-ctrl-btn" id="fs-btn-resample">🎲 重新抽取</button>
+    <span id="fs-progress-text">0 / 0</span>
+    <button class="fs-ctrl-btn" id="fs-btn-exit" style="background:rgba(248,81,73,.25);border-color:rgba(248,81,73,.5)">✕ 退出</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+window.onerror=function(msg,src,line,col,err){
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(13,17,23,.97);color:#e6edf3;font-family:sans-serif;padding:40px 24px;overflow:auto;line-height:1.8';
+  d.innerHTML='<h2 style="color:#f85149">⚠️ 页面出错</h2>'
+    +'<p>错误信息：'+String(msg).replace(/</g,'<')+'</p>'
+    +'<p>位置：行'+line+' 列'+(col||'?')+'</p>'
+    +'<hr style="border-color:#30363d;margin:16px 0">'
+    +'<p>请截图此信息发送给开发者，或换用 Chrome / Edge 最新版浏览器重试。</p>'
+    +'<button onclick="location.reload()" style="margin-top:12px;padding:8px 20px;background:#58a6ff;border:none;border-radius:6px;color:#000;font-size:.9rem;cursor:pointer">🔄 刷新重试</button>';
+  document.body.appendChild(d);
+  return true;
+};
+(function(){
+"use strict";
+
+// ── Safe helpers ──────────────────────────────────────────────
+var now = typeof performance !== 'undefined' && performance.now ? function(){return performance.now()} : function(){return Date.now()};
+
+function $(id){return document.getElementById(id)}
+
+function showToast(msg, dur){
+  dur = dur || 2200;
+  var t = $('toast');
+  clearTimeout(t._timer);
+  t.textContent = msg;
+  t.classList.add('show');
+  t._timer = setTimeout(function(){t.classList.remove('show')}, dur);
+}
+
+function stripExt(name){return name.replace(/\.[^/.]+$/, '')}
+
+function isImageFile(f){
+  if(!f || typeof f.name !== 'string') return false;
+  // 1) MIME type check
+  if(f.type && f.type.indexOf('image/')===0) return true;
+  // 2) extension fallback (browsers may leave type empty)
+  var ext = f.name.split('.').pop().toLowerCase();
+  return ['jpg','jpeg','png','gif','webp','bmp','tiff','tif','svg','avif','ico','heic','heif'].indexOf(ext)!==-1;
+}
+
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+// ── State ────────────────────────────────────────────────────
+var images = [], queue = [], qIdx = 0, playing = false, playTimer = null, ringAnimId = null;
+var sessionStart = null, sessionTI = null, seenSet = {}, rounds = 0, zoom = 1, mode = 'auto', autoAnswer = false, fsActive = false;
+
+// ── DOM ──────────────────────────────────────────────────────
+var uploadZone     = $('upload-zone');
+var fileInput      = $('file-input');
+var controlsBar    = $('controls-bar');
+var viewer         = $('viewer');
+var slideImg       = $('slide-img');
+var ringFg         = $('ring-fg');
+var filenameBox    = $('filename-box');
+var progressText   = $('progress-text');
+var progressPct    = $('progress-pct');
+var progressFill   = $('progress-fill');
+var statTotal      = $('stat-total');
+var statSample     = $('stat-sample');
+var statSeen       = $('stat-seen');
+var statRounds     = $('stat-rounds');
+var statTimer      = $('stat-timer');
+var intervalInput  = $('interval-input');
+var intervalRange  = $('interval-range');
+var sampleInput    = $('sample-input');
+var chkShuffle     = $('chk-shuffle');
+var chkAnswer      = $('chk-answer');
+var btnPlay        = $('btn-play');
+var btnPause       = $('btn-pause');
+var btnPrev        = $('btn-prev');
+var btnNext        = $('btn-next');
+var btnReload      = $('btn-reload');
+var btnResample    = $('btn-resample');
+var btnReveal      = $('btn-reveal');
+var btnHideAns     = $('btn-hide-ans');
+var btnZoomIn      = $('btn-zoom-in');
+var btnZoomOut     = $('btn-zoom-out');
+var btnZoomReset   = $('btn-zoom-reset');
+var modeAuto       = $('mode-auto');
+var modeManual     = $('mode-manual');
+var btnFullscreen  = $('btn-fullscreen');
+var fsEntryBtn     = $('fs-entry-btn');
+var fsOverlay      = $('fs-overlay');
+var fsImg          = $('fs-img');
+var fsAnswerBadge  = $('fs-answer-badge');
+var fsRingFg       = $('fs-ring-fg');
+var fsBtnPrev      = $('fs-btn-prev');
+var fsBtnPlay      = $('fs-btn-play');
+var fsBtnPause     = $('fs-btn-pause');
+var fsBtnNext      = $('fs-btn-next');
+var fsBtnAnswer    = $('fs-btn-answer');
+var fsBtnShuffle   = $('fs-btn-shuffle');
+var fsBtnResample  = $('fs-btn-resample');
+var fsBtnExit      = $('fs-btn-exit');
+var fsProgressText = $('fs-progress-text');
+var fsInterval     = $('fs-interval');
+var fsControls     = $('fs-controls');
+
+// ── Core functions ────────────────────────────────────────────
+function getInterval(){
+  var v = fsActive ? parseInt(fsInterval.value) : parseInt(intervalInput.value);
+  return Math.max(1, isNaN(v) ? 5 : v);
+}
+
+function buildQueue(){
+  var all = images.map(function(_, i){return i});
+  var shuffled = shuffle(all);
+  var n = parseInt(sampleInput.value);
+  var count = (!n || n <= 0 || n >= images.length) ? images.length : n;
+  var sampled = shuffled.slice(0, count);
+  if(!chkShuffle.checked) sampled.sort(function(a,b){return a-b});
+  statSample.textContent = sampled.length;
+  return sampled;
+}
+
+// ── File loading (safe for all browsers) ────────────────────
+function loadFiles(fileList){
+  if(!fileList || !fileList.length){showToast('⚠️ 未找到文件');return}
+  var imgFiles = [];
+  var i, f;
+  for(i=0;i<fileList.length;i++){
+    f = fileList[i];
+    if(isImageFile(f)) imgFiles.push(f);
+  }
+  if(!imgFiles.length){showToast('⚠️ 未找到图片文件');return}
+
+  // revoke old
+  for(i=0;i<images.length;i++) if(images[i].url) URL.revokeObjectURL(images[i].url);
+  images = [];
+  seenSet = {};
+  rounds = 0;
+
+  for(i=0;i<imgFiles.length;i++) images.push({name:imgFiles[i].name, url:URL.createObjectURL(imgFiles[i])});
+
+  queue = buildQueue();
+  qIdx = 0;
+  statTotal.textContent = images.length;
+  uploadZone.style.display = 'none';
+  viewer.style.display = 'block';
+  controlsBar.classList.add('visible');
+  [btnPlay,btnPrev,btnNext,btnFullscreen,btnResample].forEach(function(b){b.disabled=false});
+
+  showImage(queue[qIdx]);
+  startSessionTimer();
+  showToast('✅ 已加载 '+images.length+' 张，本轮抽取 '+queue.length+' 张');
+
+  // reset file input so same files can be re-selected
+  fileInput.value = '';
+}
+
+// ── Session timer ────────────────────────────────────────────
+function startSessionTimer(){
+  sessionStart = Date.now();
+  clearInterval(sessionTI);
+  sessionTI = setInterval(function(){
+    var s = Math.floor((Date.now()-sessionStart)/1000);
+    var m = String(Math.floor(s/60)); if(m.length<2) m='0'+m;
+    statTimer.textContent = m+':'+((s%60)<10?'0':'')+(s%60);
+  },1000);
+}
+
+// ── Show image ──────────────────────────────────────────────
+function showImage(idx){
+  var img = images[idx];
+  if(!img) return;
+
+  // main view
+  slideImg.classList.add('fade');
+  setTimeout(function(){
+    slideImg.src = img.url;
+    zoom = 1;
+    slideImg.style.transform = 'scale(1)';
+    slideImg.classList.remove('fade');
+  },200);
+
+  // fs view
+  if(fsActive){
+    fsImg.classList.add('fade');
+    setTimeout(function(){
+      fsImg.src = img.url;
+      fsImg.style.transform = 'scale(1)';
+      fsImg.classList.remove('fade');
+    },200);
+  }
+
+  // answer
+  var label = stripExt(img.name);
+  filenameBox.textContent = label;
+  fsAnswerBadge.textContent = label;
+
+  if(!autoAnswer){
+    filenameBox.classList.add('hidden-answer');
+    filenameBox.title = '点击揭晓答案';
+    fsAnswerBadge.classList.add('blurred');
+    fsAnswerBadge.title = '点击显示答案';
+  } else {
+    filenameBox.classList.remove('hidden-answer');
+    filenameBox.title = '';
+    fsAnswerBadge.classList.remove('blurred');
+    fsAnswerBadge.title = '';
+  }
+
+  // progress
+  seenSet[idx] = true;
+  var seenCount = 0, key;
+  for(key in seenSet) if(seenSet.hasOwnProperty(key)) seenCount++;
+  var pct = Math.round(((qIdx+1)/queue.length)*100);
+  progressText.textContent = (qIdx+1)+' / '+queue.length;
+  progressPct.textContent = pct+'%';
+  progressFill.style.width = pct+'%';
+  fsProgressText.textContent = (qIdx+1)+' / '+queue.length;
+  statSeen.textContent = seenCount;
+}
+
+// ── Navigation ───────────────────────────────────────────────
+function goNext(){
+  if(!images.length) return;
+  qIdx++;
+  if(qIdx >= queue.length){
+    rounds++;
+    statRounds.textContent = rounds;
+    seenSet = {};
+    queue = buildQueue();
+    qIdx = 0;
+    showToast('🔁 一轮完成！重新抽取 '+queue.length+' 张');
+  }
+  showImage(queue[qIdx]);
+  if(playing) startRingTimer();
+}
+
+function goPrev(){
+  if(!images.length) return;
+  qIdx = Math.max(0, qIdx-1);
+  showImage(queue[qIdx]);
+  if(playing) startRingTimer();
+}
+
+// ── Playback ────────────────────────────────────────────────
+function startPlay(){
+  if(!images.length) return;
+  playing = true;
+  btnPlay.disabled = true;
+  btnPause.disabled = false;
+  fsBtnPlay.style.display = 'none';
+  fsBtnPause.style.display = '';
+  scheduleNext();
+  startRingTimer();
+}
+
+function pausePlay(){
+  playing = false;
+  btnPlay.disabled = false;
+  btnPause.disabled = true;
+  fsBtnPlay.style.display = '';
+  fsBtnPause.style.display = 'none';
+  clearTimeout(playTimer);
+  cancelAnimationFrame(ringAnimId);
+  ringFg.style.strokeDashoffset = '0';
+  fsRingFg.style.strokeDashoffset = '0';
+}
+
+function scheduleNext(){
+  clearTimeout(playTimer);
+  if(!playing) return;
+  playTimer = setTimeout(function(){goNext();scheduleNext()}, getInterval()*1000);
+}
+
+function startRingTimer(){
+  cancelAnimationFrame(ringAnimId);
+  var total = getInterval()*1000;
+  var circ1 = 106.8, circ2 = 138.2;
+  var start = now();
+
+  ringFg.style.strokeDashoffset = '0';
+  fsRingFg.style.strokeDashoffset = '0';
+
+  function step(ts){
+    var elapsed = ts - start;
+    var frac = Math.min(elapsed/total, 1);
+    ringFg.style.strokeDashoffset = (circ1*frac).toFixed(2);
+    fsRingFg.style.strokeDashoffset = (circ2*frac).toFixed(2);
+    if(frac < 1) ringAnimId = requestAnimationFrame(step);
+  }
+  ringAnimId = requestAnimationFrame(step);
+}
+
+// ── Zoom ────────────────────────────────────────────────────
+function applyZoom(){
+  zoom = Math.max(0.25, Math.min(zoom, 8));
+  var target = fsActive ? fsImg : slideImg;
+  target.style.transform = 'scale('+zoom+')';
+}
+
+// ── Fullscreen (safe for file:// protocol) ──────────────────
+function canFullscreen(){
+  return document.fullscreenEnabled || document.webkitFullscreenEnabled || false;
+}
+
+function safeRequestFS(el){
+  try{
+    if(el.requestFullscreen) return el.requestFullscreen().catch(function(){});
+    if(el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+    if(el.mozRequestFullScreen) return el.mozRequestFullScreen();
+  }catch(e){}
+  return Promise.resolve();
+}
+
+function safeExitFS(){
+  try{
+    if(document.fullscreenElement || document.webkitFullscreenElement){
+      if(document.exitFullscreen) document.exitFullscreen().catch(function(){});
+      if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  }catch(e){}
+}
+
+function enterFs(){
+  if(!images.length) return;
+  fsActive = true;
+  fsOverlay.classList.add('active');
+  fsImg.src = images[queue[qIdx]].url;
+  fsAnswerBadge.textContent = stripExt(images[queue[qIdx]].name);
+  if(!autoAnswer){
+    fsAnswerBadge.classList.add('blurred');
+  } else {
+    fsAnswerBadge.classList.remove('blurred');
+  }
+  fsProgressText.textContent = (qIdx+1)+' / '+queue.length;
+  fsInterval.value = intervalInput.value;
+
+  if(canFullscreen()) safeRequestFS(fsOverlay);
+
+  resetFsControlsTimer();
+  showToast('🖥️ 已进入全屏 — 移动鼠标/触摸屏幕显示控制栏');
+}
+
+function exitFs(){
+  fsActive = false;
+  fsOverlay.classList.remove('active');
+  safeExitFS();
+  clearTimeout(fsCtrlHideTimer);
+  fsControls.classList.remove('hidden');
+}
+
+var fsCtrlHideTimer = null;
+function resetFsControlsTimer(){
+  fsControls.classList.remove('hidden');
+  clearTimeout(fsCtrlHideTimer);
+  fsCtrlHideTimer = setTimeout(function(){
+    if(playing) fsControls.classList.add('hidden');
+  },3000);
+}
+
+fsOverlay.addEventListener('mousemove', resetFsControlsTimer);
+fsOverlay.addEventListener('touchstart', resetFsControlsTimer, {passive:true});
+
+// fs fullscreen change handlers
+document.addEventListener('fullscreenchange', function(){
+  if(!document.fullscreenElement && fsActive) exitFs();
+});
+document.addEventListener('webkitfullscreenchange', function(){
+  if(!document.webkitFullscreenElement && fsActive) exitFs();
+});
+
+// ── Touch / Swipe ───────────────────────────────────────────
+var touchStartX = 0;
+
+function addSwipe(el){
+  el.addEventListener('touchstart', function(e){
+    if(e.touches.length===1) touchStartX = e.touches[0].clientX;
+  }, {passive:true});
+  el.addEventListener('touchend', function(e){
+    if(e.changedTouches.length!==1) return;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - (e.changedTouches[0].clientY||0))*1.5){
+      if(playing) clearTimeout(playTimer);
+      dx < 0 ? goNext() : goPrev();
+      if(playing) scheduleNext();
+    }
+  }, {passive:true});
+}
+addSwipe($('img-panel'));
+addSwipe($('fs-img-wrap'));
+
+// ── Event bindings ──────────────────────────────────────────
+
+// File input
+uploadZone.addEventListener('click', function(){fileInput.click()});
+fileInput.addEventListener('change', function(e){
+  if(e.target.files && e.target.files.length) loadFiles(e.target.files);
+});
+
+// Drag & drop (safe for all browsers)
+uploadZone.addEventListener('dragover', function(e){e.preventDefault();uploadZone.classList.add('drag-over')});
+uploadZone.addEventListener('dragleave', function(){uploadZone.classList.remove('drag-over')});
+uploadZone.addEventListener('drop', function(e){
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+
+  // ── Fallback 1: simple file list (no folder support, but very reliable) ──
+  var dtFiles = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : null;
+  if(dtFiles && dtFiles.length){
+    // Quick check: if all are files (not directories), just use dtFiles directly
+    var allAreFiles = true;
+    for(var fi=0;fi<dtFiles.length;fi++){
+      // Chrome: directories have size 0 and type ''; not 100% reliable but good enough as heuristic
+      if(dtFiles[fi].size===0 && !dtFiles[fi].type && dtFiles[fi].name.indexOf('.')===-1){
+        allAreFiles = false; break;
+      }
+    }
+    if(allAreFiles){
+      loadFiles(dtFiles);
+      return;
+    }
+  }
+
+  // ── Fallback 2: webkit entry API (supports folders, but error-prone) ──
+  var items = e.dataTransfer ? e.dataTransfer.items : null;
+  if(!items || !items.length){showToast('⚠️ 无法读取拖入内容');return}
+  var allFiles = [];
+  var pending = 0;
+  var loadFired = false;
+  function doneCheck(){
+    if(loadFired) return;
+    if(--pending <= 0){ loadFired = true; loadFiles(allFiles); }
+  }
+  function failOne(){ doneCheck(); }  // error → still decrement pending
+
+  for(var i=0;i<items.length;i++){
+    var item = items[i];
+    var entry = null;
+    try{ entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null; }catch(ex){ entry = null; }
+    if(entry && entry.isDirectory){
+      pending++;
+      (function readDir(reader){
+        function step(){
+          try{ reader.readEntries(function(entries){
+            if(!entries || !entries.length){doneCheck();return}
+            for(var j=0;j<entries.length;j++){
+              (function(ent){
+                if(ent.isFile){
+                  pending++;
+                  ent.file(function(f){allFiles.push(f);doneCheck()}, failOne);
+                } else if(ent.isDirectory){
+                  // nested dir – read recursively
+                  pending++;
+                  var subReader = ent.createReader();
+                  (function r(){subReader.readEntries(function(ents2){
+                    if(!ents2||!ents2.length){doneCheck();return}
+                    for(var k=0;k<ents2.length;k++){(function(e3){if(e3.isFile){pending++;e3.file(function(f2){allFiles.push(f2);doneCheck()},failOne)}}(ents2[k]))}
+                    r();
+                  },failOne)})();
+                }
+              })(entries[j]);
+            }
+            step();
+          }, failOne); }catch(ex){ doneCheck(); }
+        }
+        step();
+      })(entry.createReader());
+    } else if(item.kind==='file'){
+      try{
+        var f = item.getAsFile();
+        if(f) allFiles.push(f);
+      }catch(ex){}
+    }
+  }
+  // If nothing is pending (no directories), fire immediately
+  if(pending === 0 && allFiles.length) loadFiles(allFiles);
+  // Safety: if pending > 0 but something goes wrong, force fire after 8 seconds
+  if(pending > 0) setTimeout(function(){if(!loadFired){loadFired=true;loadFiles(allFiles)}}, 8000);
+});
+
+// Playback
+btnPlay.addEventListener('click', startPlay);
+btnPause.addEventListener('click', pausePlay);
+btnNext.addEventListener('click', function(){if(playing)clearTimeout(playTimer);goNext();if(playing)scheduleNext()});
+btnPrev.addEventListener('click', function(){if(playing)clearTimeout(playTimer);goPrev();if(playing)scheduleNext()});
+
+fsBtnPlay.addEventListener('click', startPlay);
+fsBtnPause.addEventListener('click', pausePlay);
+fsBtnNext.addEventListener('click', function(){if(playing)clearTimeout(playTimer);goNext();if(playing)scheduleNext()});
+fsBtnPrev.addEventListener('click', function(){if(playing)clearTimeout(playTimer);goPrev();if(playing)scheduleNext()});
+
+fsBtnShuffle.addEventListener('click', function(){
+  queue = buildQueue(); qIdx=0;
+  showImage(queue[qIdx]);
+  showToast('🔀 已重新打乱顺序');
+});
+
+// Resample
+function doResample(){
+  if(!images.length) return;
+  var wasPlaying = playing;
+  if(playing){clearTimeout(playTimer);cancelAnimationFrame(ringAnimId)}
+  seenSet = {};
+  queue = buildQueue();
+  qIdx = 0;
+  showImage(queue[qIdx]);
+  showToast('🎲 已重新抽取 '+queue.length+' 张');
+  if(wasPlaying){scheduleNext();startRingTimer()}
+}
+btnResample.addEventListener('click', doResample);
+fsBtnResample.addEventListener('click', doResample);
+
+sampleInput.addEventListener('change', function(){
+  if(!images.length) return;
+  var n = parseInt(sampleInput.value);
+  var count = (!n||n<=0||n>=images.length) ? images.length : n;
+  showToast('📌 下轮将抽取 '+count+' 张，点击"重新抽取"立即生效');
+});
+
+// Shuffle change
+chkShuffle.addEventListener('change', function(){
+  if(!images.length) return;
+  queue = buildQueue(); qIdx=0;
+  showImage(queue[qIdx]);
+  showToast(chkShuffle.checked ? '🔀 已开启随机顺序' : '📋 已切换为顺序播放');
+});
+
+// Auto answer
+chkAnswer.addEventListener('change', function(){
+  autoAnswer = chkAnswer.checked;
+  if(images.length) showImage(queue[qIdx]);
+});
+
+// Answer reveal
+filenameBox.addEventListener('click', function(){filenameBox.classList.remove('hidden-answer');filenameBox.title=''});
+btnReveal.addEventListener('click', function(){filenameBox.classList.remove('hidden-answer');filenameBox.title=''});
+btnHideAns.addEventListener('click', function(){filenameBox.classList.add('hidden-answer');filenameBox.title='点击揭晓答案'});
+fsAnswerBadge.addEventListener('click', function(){fsAnswerBadge.classList.remove('blurred');fsAnswerBadge.title=''});
+fsBtnAnswer.addEventListener('click', function(){
+  if(fsAnswerBadge.classList.contains('blurred')){fsAnswerBadge.classList.remove('blurred');fsAnswerBadge.title=''}
+  else{fsAnswerBadge.classList.add('blurred');fsAnswerBadge.title='点击显示答案'}
+});
+
+// Fullscreen
+btnFullscreen.addEventListener('click', enterFs);
+fsEntryBtn.addEventListener('click', enterFs);
+fsBtnExit.addEventListener('click', exitFs);
+
+// Mode toggle
+[modeAuto, modeManual].forEach(function(btn){
+  btn.addEventListener('click', function(){
+    mode = btn.dataset.mode;
+    modeAuto.classList.toggle('active', mode==='auto');
+    modeManual.classList.toggle('active', mode==='manual');
+    if(mode==='manual'){pausePlay();showToast('👆 手动模式')}
+    else showToast('🔄 自动模式：按播放键开始');
+  });
+});
+
+// Zoom
+btnZoomIn.addEventListener('click', function(){zoom+=0.2;applyZoom()});
+btnZoomOut.addEventListener('click', function(){zoom-=0.2;applyZoom()});
+btnZoomReset.addEventListener('click', function(){zoom=1;applyZoom()});
+
+slideImg.addEventListener('wheel', function(e){
+  e.preventDefault();
+  zoom += e.deltaY<0 ? 0.12 : -0.12;
+  applyZoom();
+},{passive:false});
+
+fsImg.addEventListener('wheel', function(e){
+  e.preventDefault();
+  zoom += e.deltaY<0 ? 0.12 : -0.12;
+  applyZoom();
+},{passive:false});
+
+// Pinch-to-zoom
+var lastDist = 0;
+function pinchDist(t){return Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY)}
+[slideImg, fsImg].forEach(function(img){
+  img.addEventListener('touchstart', function(e){
+    if(e.touches.length===2) lastDist = pinchDist(e.touches);
+  },{passive:true});
+  img.addEventListener('touchmove', function(e){
+    if(e.touches.length===2){
+      e.preventDefault();
+      var d = pinchDist(e.touches);
+      zoom *= d/lastDist;
+      lastDist = d;
+      applyZoom();
+    }
+  },{passive:false});
+});
+
+// Reload
+btnReload.addEventListener('click', function(){
+  pausePlay(); exitFs();
+  uploadZone.style.display = '';
+  viewer.style.display = 'none';
+  controlsBar.classList.remove('visible');
+  images.forEach(function(img){if(img.url)URL.revokeObjectURL(img.url)});
+  images = []; seenSet = {};
+  statTotal.textContent = 0; statSample.textContent = 0; statSeen.textContent = 0; statRounds.textContent = 0;
+  btnResample.disabled = true;
+  clearInterval(sessionTI);
+});
+
+// Interval sync
+intervalInput.addEventListener('input', function(){
+  intervalRange.value = Math.min(60, parseInt(intervalInput.value)||5);
+  fsInterval.value = intervalInput.value;
+  if(playing){clearTimeout(playTimer);scheduleNext();startRingTimer()}
+});
+intervalRange.addEventListener('input', function(){
+  intervalInput.value = intervalRange.value;
+  fsInterval.value = intervalRange.value;
+  if(playing){clearTimeout(playTimer);scheduleNext();startRingTimer()}
+});
+
+// Keyboard
+document.addEventListener('keydown', function(e){
+  if(e.target.tagName==='INPUT') return;
+  switch(e.key){
+    case ' ': e.preventDefault(); playing?pausePlay():startPlay(); break;
+    case 'ArrowRight': e.preventDefault(); if(playing)clearTimeout(playTimer); goNext(); if(playing)scheduleNext(); break;
+    case 'ArrowLeft': e.preventDefault(); if(playing)clearTimeout(playTimer); goPrev(); if(playing)scheduleNext(); break;
+    case 'f': case 'F': fsActive?exitFs():enterFs(); break;
+    case 'Escape': if(fsActive)exitFs(); break;
+    case 'a': case 'A':
+      if(fsActive){fsAnswerBadge.classList.toggle('blurred')}
+      else{filenameBox.classList.toggle('hidden-answer')}
+      break;
+    case 'r': case 'R': doResample(); break;
+    case '+': case '=': zoom+=0.2;applyZoom(); break;
+    case '-': zoom-=0.2;applyZoom(); break;
+    case '0': zoom=1;applyZoom(); break;
+    case '?': showToast('Space播放 | F全屏 | ←→切换 | A答案 | R抽取 | +/-缩放', 3500); break;
+  }
+  if(fsActive) resetFsControlsTimer();
+});
+
+})();
+</script>
+</body>
+</html>
